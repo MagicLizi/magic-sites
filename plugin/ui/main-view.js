@@ -206,6 +206,7 @@
     try {
       var r = await rpc.call('list');
       state.sites = r.sites || [];
+      $('pluginVersion').textContent = r.plugin_version ? 'v' + r.plugin_version : '';
       $('errorCard').hidden = true;
     } catch (e) {
       state.sites = [];

@@ -2,6 +2,7 @@ html, body { min-height: 100%; }
 .page { max-width: 960px; margin: 0 auto; padding: 28px 24px 48px; display: flex; flex-direction: column; gap: 16px; }
 .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.version { font-size: 12px; font-weight: 400; margin-left: 6px; }
 .home-link { font-size: 12px; text-decoration: none; }
 .home-link:hover { text-decoration: underline; }
 .top-actions { display: flex; align-items: center; gap: 8px; }

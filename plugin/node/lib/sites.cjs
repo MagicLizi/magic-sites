@@ -15,6 +15,9 @@ const { request: httpRequest } = require('./http.cjs');
 // 私有数据（登记表、历史版本、ACME 账号）放在一个随机命名的目录里。Bucket 只通过
 // Bucket Policy 授予匿名 GetObject、不授予列目录，所以外人无法发现这个目录。
 const PRIVATE_PREFIX = '_private-';
+const PLUGIN_VERSION = (() => {
+  try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'ghost.json'), 'utf8')).version || null; } catch (_) { return null; }
+})();
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,39}$/;
 const COVER_RE = /^(cover|thumbnail|thumb|preview|screenshot|poster)\.(png|jpe?g|webp|gif)$/i;
 const MAX_COVER_BYTES = 5 * 1024 * 1024;
@@ -484,7 +487,7 @@ async function list(ctx) {
   const sites = Object.values(reg.sites)
     .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))
     .map((s) => publicSite(ctx, s));
-  return { home_url: `https://${ctx.cfg.domain}/`, count: sites.length, sites };
+  return { home_url: `https://${ctx.cfg.domain}/`, count: sites.length, plugin_version: PLUGIN_VERSION, sites };
 }
 
 async function status(ctx) {
