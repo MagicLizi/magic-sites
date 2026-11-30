@@ -1,0 +1,91 @@
+name: Release
+
+# 发布新版本：在 GitHub 仓库的 Actions → Release → Run workflow 手动触发。
+# 版本号取自 plugin/ghost.json 的 version，发布前先改好它（和 releaseNotes）并推送到 main。
+on:
+  workflow_dispatch:
+    inputs:
+      prerelease:
+        description: '标记为预发布（Cindy 插件设置页会显示“预发布”）'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Test, pack and publish
+    # 只有仓库所有者本人、从 main 分支手动触发时才运行；其他任何人（包括协作者）触发都会被跳过。
+    if: >-
+      github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Read plugin id and version
+        id: meta
+        run: node scripts/pack.mjs --print-version >> "$GITHUB_OUTPUT"
+
+      - name: Make sure this version has not been released
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/v${VERSION}" > /dev/null; then
+            echo "::error::v${VERSION} 已经发布过。请先修改 plugin/ghost.json 里的 version 再发布。"
+            exit 1
+          fi
+
+      - name: Test
+        run: node tests/run-all.cjs
+
+      - name: Pack
+        run: node scripts/pack.mjs --repo "$GITHUB_REPOSITORY" --out dist
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          PLUGIN_ID: ${{ steps.meta.outputs.id }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          flags=(--latest)
+          if [ "$PRERELEASE" = "true" ]; then flags=(--prerelease); fi
+          gh release create "v${VERSION}" "dist/${PLUGIN_ID}-${VERSION}.cindy" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Magic Sites v${VERSION}" \
+            --notes-file dist/RELEASE_NOTES.md \
+            "${flags[@]}"
+
+      - name: Verify release asset digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          PLUGIN_ID: ${{ steps.meta.outputs.id }}
+        run: |
+          asset="${PLUGIN_ID}-${VERSION}.cindy"
+          expected="sha256:$(sha256sum "dist/${asset}" | cut -d' ' -f1)"
+          for i in 1 2 3 4 5 6; do
+            digest=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/v${VERSION}" \
+              --jq ".assets[] | select(.name == \"${asset}\") | .digest")
+            [ -n "$digest" ] && break
+            sleep 5
+          done
+          echo "release asset digest: ${digest}"
+          if [ "$digest" != "$expected" ]; then
+            echo "::error::Release 附件的 sha256（${digest}）与本次打包（${expected}）不一致，Cindy 会拒绝安装"
+            exit 1
+          fi

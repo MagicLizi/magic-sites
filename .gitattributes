@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.png binary
+*.br binary
+*.gz binary
+*.cindy binary
+*.der binary

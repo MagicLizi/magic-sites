@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的站点</title>
+<link rel="stylesheet" href="/ui/common.css">
+<link rel="stylesheet" href="/ui/main-view.css">
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <div class="title">
+      <h1>我的站点</h1>
+      <a class="home-link muted" id="homeLink" href="https://sites.magiclizi.com/">sites.magiclizi.com</a>
+    </div>
+    <div class="top-actions">
+      <span class="chip" id="statusChip">检查中…</span>
+      <button class="btn" id="refresh">刷新</button>
+    </div>
+  </header>
+
+  <section class="card notice" id="setupCard" hidden>
+    <div class="notice-head">
+      <h2 id="setupTitle">发布环境还没就绪</h2>
+      <button class="btn primary small" id="runSetup">继续配置</button>
+    </div>
+    <ul class="checks" id="setupChecks"></ul>
+    <div id="dnsBlock" hidden>
+      <p class="muted small">请在 DNSPod 添加下面的解析记录，添加后点「继续配置」：</p>
+      <table class="table">
+        <thead><tr><th>类型</th><th>主机记录</th><th>记录值</th><th>用途</th></tr></thead>
+        <tbody id="dnsRows"></tbody>
+      </table>
+    </div>
+    <p class="small" id="setupMsg"></p>
+  </section>
+
+  <section class="card notice" id="errorCard" hidden>
+    <h2>暂时读不到站点</h2>
+    <p class="small" id="errorText"></p>
+  </section>
+
+  <section class="sites" id="sites"></section>
+
+  <section class="empty" id="empty" hidden>
+    <div class="empty-mark" aria-hidden="true">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+    </div>
+    <h2>还没有发布任何作品</h2>
+    <p class="muted">在对话里说「把 D:\games\snake 发布成网站」就可以，Unity / Godot 的 WebGL 导出目录也行。</p>
+  </section>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script src="/ui/rpc.js"></script>
+<script src="/ui/main-view.js"></script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/ui/common.css">
+<link rel="stylesheet" href="/ui/settings.css">
+</head>
+<body>
+<main class="settings">
+
+  <section class="block">
+    <div class="block-head">
+      <div>
+        <h2>阿里云 AccessKey</h2>
+        <p class="muted small">加密保存在本机，只在上传时临时交给插件的上传程序；AI 和聊天记录都看不到。</p>
+      </div>
+      <span class="chip" id="keyState">读取中…</span>
+    </div>
+    <div class="grid2">
+      <label class="field">
+        <span>AccessKey ID</span>
+        <input class="input mono" id="akId" type="password" autocomplete="off" spellcheck="false" placeholder="LTAI…">
+        <span class="faint small" id="akIdTail"></span>
+      </label>
+      <label class="field">
+        <span>AccessKey Secret</span>
+        <input class="input mono" id="akSecret" type="password" autocomplete="off" spellcheck="false" placeholder="只在创建时显示一次">
+        <span class="faint small" id="akSecretTail"></span>
+      </label>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="saveKeys">保存 AccessKey</button>
+      <button class="btn" id="clearKeys">清除</button>
+      <a class="link small" href="https://ram.console.aliyun.com/users">前往 RAM 控制台创建子账号 ↗</a>
+    </div>
+    <details class="policy">
+      <summary class="small">推荐给 RAM 子账号的最小权限策略</summary>
+      <p class="muted small">在 RAM 控制台「权限策略 → 创建权限策略 → 脚本编辑」粘贴下面的内容，再授权给子账号。它只能操作这一个 Bucket，以及绑定 HTTPS 证书所需的证书服务权限。</p>
+      <textarea class="input mono" id="policy" rows="12" readonly></textarea>
+      <div class="row"><button class="btn small" id="copyPolicy">复制策略</button></div>
+    </details>
+  </section>
+
+  <section class="block">
+    <div class="block-head">
+      <div>
+        <h2>发布设置</h2>
+        <p class="muted small">作品会发布到 https://<span id="domainEcho">sites.magiclizi.com</span>/作品名/</p>
+      </div>
+    </div>
+    <div class="grid2">
+      <label class="field">
+        <span>OSS 地域</span>
+        <select class="input" id="region">
+          <option value="cn-hangzhou">华东1（杭州）</option>
+          <option value="cn-shanghai">华东2（上海）</option>
+          <option value="cn-beijing">华北2（北京）</option>
+          <option value="cn-shenzhen">华南1（深圳）</option>
+          <option value="cn-guangzhou">华南3（广州）</option>
+          <option value="cn-chengdu">西南1（成都）</option>
+          <option value="cn-qingdao">华北1（青岛）</option>
+          <option value="cn-zhangjiakou">华北3（张家口）</option>
+          <option value="cn-hongkong">中国香港（免备案）</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Bucket 名称</span>
+        <input class="input mono" id="bucket" spellcheck="false" placeholder="magiclizi-sites">
+      </label>
+      <label class="field">
+        <span>网站域名</span>
+        <input class="input mono" id="domain" spellcheck="false" placeholder="sites.magiclizi.com">
+      </label>
+      <label class="field">
+        <span>保留历史版本数</span>
+        <input class="input" id="keepVersions" type="number" min="1" max="20" step="1">
+      </label>
+      <label class="field">
+        <span>作品集首页标题</span>
+        <input class="input" id="homeTitle" placeholder="Magic Lizi">
+      </label>
+      <label class="field">
+        <span>首页副标题</span>
+        <input class="input" id="homeSubtitle" placeholder="我做的网页、小游戏和小工具">
+      </label>
+    </div>
+    <p class="faint small">已经初始化过之后再改地域或 Bucket，相当于换一个新的存储位置，原来发布的作品不会自动搬过去。首页标题会在下次发布或修改作品时更新。</p>
+    <div class="row">
+      <button class="btn primary" id="saveCfg">保存设置</button>
+      <span class="small" id="cfgMsg" role="status"></span>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="block-head">
+      <div>
+        <h2>检查连接</h2>
+        <p class="muted small">用当前的 AccessKey 和设置检查 Bucket、域名、证书和首页是否就绪。</p>
+      </div>
+      <button class="btn" id="check">开始检查</button>
+    </div>
+    <ul class="checks" id="checks"></ul>
+  </section>
+
+</main>
+<script src="/ui/rpc.js"></script>
+<script src="/ui/settings.js"></script>
+</body>
+</html>

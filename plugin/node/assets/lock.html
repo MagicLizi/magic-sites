@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>__TITLE__ · 需要密码</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f6f5f2; --card:#ffffff; --text:#1d1c1a; --muted:#6f6c66; --line:#e3e0da; --accent:#5b5bd6; --danger:#c8402f; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#141413; --card:#1f1e1c; --text:#efede8; --muted:#a29f98; --line:#34322f; --accent:#8d8dff; --danger:#ff8a78; } }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; align-items: center; justify-content: center; padding: 24px; background: var(--bg); color: var(--text);
+         font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
+  .card { width: 100%; max-width: 380px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 32px 28px; }
+  .lock { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); margin-bottom: 18px; }
+  h1 { font-size: 20px; margin: 0 0 4px; line-height: 1.35; word-break: break-word; }
+  p { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  input { width: 100%; font: inherit; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; outline: none; }
+  input:focus { border-color: var(--accent); }
+  button { margin-top: 14px; width: 100%; font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 10px 12px; background: var(--accent); color: #fff; cursor: pointer; }
+  button[disabled] { opacity: .6; cursor: default; }
+  .err { min-height: 22px; margin-top: 10px; font-size: 13px; color: var(--danger); }
+</style>
+</head>
+<body>
+<form class="card" id="form" autocomplete="off">
+  <div class="lock" aria-hidden="true">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+  </div>
+  <h1>__TITLE__</h1>
+  <p>这个作品需要访问密码。</p>
+  <label for="pw">密码</label>
+  <input id="pw" type="password" required autofocus>
+  <button id="go" type="submit">进入</button>
+  <div class="err" id="err" role="alert"></div>
+</form>
+<script>
+(function () {
+  'use strict';
+  var BASE = location.pathname.replace(/[^/]*$/, '');
+  var form = document.getElementById('form');
+  var input = document.getElementById('pw');
+  var btn = document.getElementById('go');
+  var err = document.getElementById('err');
+
+  function b64(s) { var bin = atob(s); var out = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
+  function fail(msg) { err.textContent = msg; btn.disabled = false; btn.textContent = '进入'; }
+  function openDb() {
+    return new Promise(function (resolve, reject) {
+      var req = indexedDB.open('magic-sites-lock', 1);
+      req.onupgradeneeded = function () { req.result.createObjectStore('keys'); };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    });
+  }
+  function save(value) {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction('keys', 'readwrite');
+        tx.objectStore('keys').put(value, BASE);
+        tx.oncomplete = function () { db.close(); resolve(); };
+        tx.onerror = function () { db.close(); reject(tx.error); };
+      });
+    });
+  }
+  function nextUrl() {
+    var m = /(?:^|[#&])next=([^&]+)/.exec(location.hash);
+    if (m) {
+      try { var n = decodeURIComponent(m[1]); if (n.indexOf(BASE) === 0) return n; } catch (_) {}
+    }
+    return BASE;
+  }
+
+  if (!window.isSecureContext || !('serviceWorker' in navigator) || !window.crypto || !crypto.subtle || !window.indexedDB) {
+    fail('当前浏览器不支持加密访问，请换用最新版 Chrome、Edge、Safari 或 Firefox，并通过 https 打开。');
+    btn.disabled = true;
+    return;
+  }
+
+  form.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    var password = input.value.normalize('NFC');
+    if (!password) return;
+    err.textContent = '';
+    btn.disabled = true;
+    btn.textContent = '正在验证…';
+    try {
+      var metaRes = await fetch(BASE + '__lock/meta.json', { cache: 'no-cache' });
+      if (!metaRes.ok) throw new Error('meta');
+      var meta = await metaRes.json();
+      var material = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+      var key = await crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt: b64(meta.salt), iterations: meta.iterations, hash: 'SHA-256' },
+        material, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      var check = b64(meta.check);
+      try {
+        await crypto.subtle.decrypt({ name: 'AES-GCM', iv: check.slice(0, 12) }, key, check.slice(12));
+      } catch (_) {
+        fail('密码不对，再试一次。');
+        input.select();
+        return;
+      }
+      await save({ key: key, salt: meta.salt });
+      var reg = await navigator.serviceWorker.register(BASE + '__sw.js', { scope: BASE });
+      await navigator.serviceWorker.ready;
+      if (!navigator.serviceWorker.controller) {
+        await new Promise(function (resolve) {
+          var t = setTimeout(resolve, 3000);
+          navigator.serviceWorker.addEventListener('controllerchange', function () { clearTimeout(t); resolve(); }, { once: true });
+        });
+      }
+      void reg;
+      location.replace(nextUrl());
+    } catch (e) {
+      fail('打开失败，请刷新页面后重试。');
+    }
+  });
+})();
+</script>
+</body>
+</html>
